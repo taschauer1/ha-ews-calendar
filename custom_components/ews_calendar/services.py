@@ -29,6 +29,7 @@ from .const import DOMAIN
 SERVICE_GET_EVENTS = "get_events"
 SERVICE_CREATE_EVENT = "create_event"
 SERVICE_UPDATE_EVENT = "update_event"
+SERVICE_DELETE_EVENT = "delete_event"
 
 GET_EVENTS_SCHEMA = vol.Schema(
     {
@@ -39,18 +40,27 @@ GET_EVENTS_SCHEMA = vol.Schema(
     }
 )
 
-CREATE_EVENT_SCHEMA = vol.Schema(
-    {
-        vol.Required(ATTR_ENTITY_ID): cv.entity_id,
-        vol.Required("summary"): cv.string,
-        vol.Required("start_date_time"): cv.datetime,
-        vol.Required("end_date_time"): cv.datetime,
-        vol.Optional("description"): cv.string,
-        vol.Optional("location"): cv.string,
-        vol.Optional("categories"): vol.All(cv.ensure_list, [cv.string]),
-        vol.Optional("show_as", default="busy"): vol.In(list(SHOW_AS)),
-        vol.Optional("reminder_minutes"): vol.All(vol.Coerce(int), vol.Range(min=0, max=40320)),
-    }
+# Times: either start_date_time + end_date_time, or start_date + end_date for an all-day
+# event (end_date exclusive, as in the core calendar services).
+TIME_KEYS = ("start_date_time", "end_date_time", "start_date", "end_date")
+
+CREATE_EVENT_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Required(ATTR_ENTITY_ID): cv.entity_id,
+            vol.Required("summary"): cv.string,
+            vol.Optional("start_date_time"): cv.datetime,
+            vol.Optional("end_date_time"): cv.datetime,
+            vol.Optional("start_date"): cv.date,
+            vol.Optional("end_date"): cv.date,
+            vol.Optional("description"): cv.string,
+            vol.Optional("location"): cv.string,
+            vol.Optional("categories"): vol.All(cv.ensure_list, [cv.string]),
+            vol.Optional("show_as", default="busy"): vol.In(list(SHOW_AS)),
+            vol.Optional("reminder_minutes"): vol.All(vol.Coerce(int), vol.Range(min=0, max=40320)),
+        }
+    ),
+    cv.has_at_least_one_key("start_date_time", "start_date"),
 )
 
 UPDATE_EVENT_SCHEMA = vol.All(
@@ -64,19 +74,40 @@ UPDATE_EVENT_SCHEMA = vol.All(
             vol.Optional("categories"): vol.All(cv.ensure_list, [cv.string]),
             vol.Optional("start_date_time"): cv.datetime,
             vol.Optional("end_date_time"): cv.datetime,
+            vol.Optional("start_date"): cv.date,
+            vol.Optional("end_date"): cv.date,
         }
     ),
     cv.has_at_least_one_key(
-        "summary", "description", "location", "categories", "start_date_time"
+        "summary", "description", "location", "categories", "start_date_time", "start_date"
     ),
 )
 
+DELETE_EVENT_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_ENTITY_ID): cv.entity_id,
+        vol.Required("uid"): cv.string,
+    }
+)
 
-def _check_times(data: dict[str, Any]) -> None:
-    if ("start_date_time" in data) != ("end_date_time" in data):
-        raise ServiceValidationError("start_date_time und end_date_time nur gemeinsam angeben.")
-    if "start_date_time" in data and _local(data["end_date_time"]) <= _local(data["start_date_time"]):
-        raise ServiceValidationError("Das Ende muss nach dem Beginn liegen.")
+
+def _times(data: dict[str, Any]) -> tuple[dt.date | dt.datetime, dt.date | dt.datetime] | None:
+    """Start and end from the service data: datetimes (local) or dates (all-day), None if not given."""
+    timed = ("start_date_time" in data, "end_date_time" in data)
+    dated = ("start_date" in data, "end_date" in data)
+    if any(timed) and any(dated):
+        raise ServiceValidationError("Entweder start_date_time/end_date_time oder start_date/end_date angeben.")
+    if timed[0] != timed[1] or dated[0] != dated[1]:
+        raise ServiceValidationError("Beginn und Ende nur gemeinsam angeben.")
+    if all(timed):
+        start, end = _local(data["start_date_time"]), _local(data["end_date_time"])
+    elif all(dated):
+        start, end = data["start_date"], data["end_date"]
+    else:
+        return None
+    if end <= start:
+        raise ServiceValidationError("Das Ende muss nach dem Beginn liegen (end_date ist exklusiv).")
+    return start, end
 
 
 def _local(value: dt.datetime) -> dt.datetime:
@@ -148,14 +179,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def create_event(call: ServiceCall) -> ServiceResponse:
         coordinator = _coordinator(hass, call.data[ATTR_ENTITY_ID])
-        _check_times(call.data)
+        start, end = _times(call.data)
         uid = await _run(
             hass,
             coordinator,
             coordinator.client.create_event,
             call.data["summary"],
-            _local(call.data["start_date_time"]),
-            _local(call.data["end_date_time"]),
+            start,
+            end,
             call.data.get("description"),
             call.data.get("location"),
             call.data.get("categories"),
@@ -167,7 +198,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def update_event(call: ServiceCall) -> None:
         coordinator = _coordinator(hass, call.data[ATTR_ENTITY_ID])
-        _check_times(call.data)
+        times = _times(call.data)
         changes: dict[str, Any] = {}
         for key, target in (
             ("summary", "subject"),
@@ -177,12 +208,16 @@ def async_setup_services(hass: HomeAssistant) -> None:
         ):
             if key in call.data:
                 changes[target] = call.data[key]
-        if "start_date_time" in call.data:
-            changes["start"] = _local(call.data["start_date_time"])
-            changes["end"] = _local(call.data["end_date_time"])
+        if times is not None:
+            changes["start"], changes["end"] = times
         await _run(
             hass, coordinator, coordinator.client.patch_event, call.data["uid"], changes
         )
+        await coordinator.async_request_refresh()
+
+    async def delete_event(call: ServiceCall) -> None:
+        coordinator = _coordinator(hass, call.data[ATTR_ENTITY_ID])
+        await _run(hass, coordinator, coordinator.client.delete_event, call.data["uid"])
         await coordinator.async_request_refresh()
 
     hass.services.async_register(
@@ -193,4 +228,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_UPDATE_EVENT, update_event, UPDATE_EVENT_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_DELETE_EVENT, delete_event, DELETE_EVENT_SCHEMA
     )

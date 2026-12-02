@@ -318,9 +318,16 @@ class EwsCalendarClient:
             item.categories = list(changes["categories"]) or None
             fields.append("categories")
         if "start" in changes:
-            item.start = self._ews_datetime(changes["start"])
-            item.end = self._ews_datetime(changes["end"])
-            item.is_all_day = False
+            start, end = changes["start"], changes["end"]
+            if isinstance(start, dt.datetime):
+                item.start = self._ews_datetime(start)
+                item.end = self._ews_datetime(end)
+                item.is_all_day = False
+            else:
+                # All-day (dates, end exclusive): local midnight to midnight, as in _apply().
+                item.start = EWSDateTime(start.year, start.month, start.day, tzinfo=self._tz)
+                item.end = EWSDateTime(end.year, end.month, end.day, tzinfo=self._tz)
+                item.is_all_day = True
             fields += ["start", "end", "is_all_day"]
         if fields:
             item.save(update_fields=fields, send_meeting_invitations="SendToNone")

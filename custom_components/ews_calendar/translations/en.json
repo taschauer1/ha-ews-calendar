@@ -98,6 +98,14 @@
         "reminder_minutes": {
           "name": "Reminder",
           "description": "Minutes before start; without a value no reminder."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "First day of an all-day event (instead of start_date_time)."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "Day after the last day of an all-day event (exclusive)."
         }
       }
     },
@@ -136,6 +144,28 @@
         "end_date_time": {
           "name": "End",
           "description": "New end."
+        },
+        "start_date": {
+          "name": "Start date",
+          "description": "First day of an all-day event (instead of start_date_time)."
+        },
+        "end_date": {
+          "name": "End date",
+          "description": "Day after the last day of an all-day event (exclusive)."
+        }
+      }
+    },
+    "delete_event": {
+      "name": "Delete event",
+      "description": "Delete an own appointment by uid (one occurrence for series). Meetings are refused.",
+      "fields": {
+        "entity_id": {
+          "name": "Calendar",
+          "description": "Exchange calendar of this integration."
+        },
+        "uid": {
+          "name": "UID",
+          "description": "uid from ews_calendar.get_events."
         }
       }
     }

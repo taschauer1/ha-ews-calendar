@@ -98,6 +98,14 @@
         "reminder_minutes": {
           "name": "Erinnerung",
           "description": "Minuten vor Beginn; ohne Wert keine Erinnerung."
+        },
+        "start_date": {
+          "name": "Erster Tag",
+          "description": "Erster Tag eines ganztägigen Termins (statt start_date_time)."
+        },
+        "end_date": {
+          "name": "Tag nach dem letzten",
+          "description": "Tag nach dem letzten Tag eines ganztägigen Termins (exklusiv)."
         }
       }
     },
@@ -136,6 +144,28 @@
         "end_date_time": {
           "name": "Ende",
           "description": "Neues Ende."
+        },
+        "start_date": {
+          "name": "Erster Tag",
+          "description": "Erster Tag eines ganztägigen Termins (statt start_date_time)."
+        },
+        "end_date": {
+          "name": "Tag nach dem letzten",
+          "description": "Tag nach dem letzten Tag eines ganztägigen Termins (exklusiv)."
+        }
+      }
+    },
+    "delete_event": {
+      "name": "Termin löschen",
+      "description": "Löscht einen eigenen Termin anhand der uid (bei Serien nur das eine Vorkommen). Besprechungen werden abgelehnt.",
+      "fields": {
+        "entity_id": {
+          "name": "Kalender",
+          "description": "Exchange-Kalender dieser Integration."
+        },
+        "uid": {
+          "name": "UID",
+          "description": "uid aus ews_calendar.get_events."
         }
       }
     }

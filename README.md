@@ -24,8 +24,9 @@ automations cannot reliably find "their" events again. The integration adds:
 | Service | Purpose |
 |---|---|
 | `ews_calendar.get_events` | Events in a range (`start_date_time`, `end_date_time`), optionally only one `category`. Response `events`: `uid`, `summary`, `start`, `end`, `all_day`, `description`, `location`, `categories`. |
-| `ews_calendar.create_event` | Appointment without attendees with `categories`, `show_as` (busy, free, tentative, oof, working_elsewhere; default busy) and `reminder_minutes` (omitted = no reminder). Response: `uid`. |
-| `ews_calendar.update_event` | Changes only the given fields of an own appointment found by `uid` (`summary`, `description`, `location`, `categories`, `start_date_time` + `end_date_time`). The time stays unless given. Meetings are refused. |
+| `ews_calendar.create_event` | Appointment without attendees with `categories`, `show_as` (busy, free, tentative, oof, working_elsewhere; default busy) and `reminder_minutes` (omitted = no reminder). Times as `start_date_time` + `end_date_time`, or `start_date` + `end_date` for an all-day event (end exclusive). Response: `uid`. |
+| `ews_calendar.update_event` | Changes only the given fields of an own appointment found by `uid` (`summary`, `description`, `location`, `categories`, `start_date_time` + `end_date_time` or `start_date` + `end_date`). The time stays unless given. Meetings are refused. |
+| `ews_calendar.delete_event` | Deletes an own appointment found by `uid` (one occurrence for series). Meetings are refused. |
 
 Category colors come from the mailbox's category list (create the category once in Outlook); a name
 that is not in the list is stored but shown without color.
