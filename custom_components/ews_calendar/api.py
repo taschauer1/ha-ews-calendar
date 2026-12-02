@@ -61,7 +61,17 @@ _LIST_FIELDS = (
     "is_cancelled",
     "is_meeting",
     "legacy_free_busy_status",
+    "categories",
 )
+
+# Service value -> EWS LegacyFreeBusyStatus
+SHOW_AS = {
+    "busy": "Busy",
+    "free": "Free",
+    "tentative": "Tentative",
+    "oof": "OOF",
+    "working_elsewhere": "WorkingElsewhere",
+}
 
 
 class EwsAuthError(Exception):
@@ -96,6 +106,7 @@ class EwsEvent:
     location: str | None
     description: str | None
     tentative: bool
+    categories: tuple[str, ...] = ()
 
 
 def _to_plain_datetime(value: dt.datetime) -> dt.datetime:
@@ -220,6 +231,7 @@ class EwsCalendarClient:
             location=item.location or None,
             description=description,
             tentative=item.legacy_free_busy_status == "Tentative",
+            categories=tuple(item.categories or ()),
         )
 
     def _nearest_local_date(self, value: dt.date | dt.datetime) -> dt.date:
@@ -242,18 +254,76 @@ class EwsCalendarClient:
         end: dt.date | dt.datetime,
         description: str | None,
         location: str | None,
+        categories: list[str] | None = None,
+        show_as: str = "busy",
+        reminder_minutes: int | None = None,
     ) -> str:
-        """Create a plain appointment (no attendees). Returns the item id."""
+        """Create a plain appointment (no attendees). Returns the item id.
+
+        Without reminder_minutes the appointment has no reminder.
+        """
         return self._call(
-            self._create_event, subject, start, end, description, location
+            self._create_event,
+            subject,
+            start,
+            end,
+            description,
+            location,
+            categories,
+            show_as,
+            reminder_minutes,
         )
 
-    def _create_event(self, subject, start, end, description, location) -> str:
+    def _create_event(
+        self,
+        subject,
+        start,
+        end,
+        description,
+        location,
+        categories,
+        show_as,
+        reminder_minutes,
+    ) -> str:
         account = self._get_account()
         item = CalendarItem(account=account, folder=account.calendar, subject=subject)
         self._apply(item, start, end, description, location)
+        item.categories = list(categories) if categories else None
+        item.legacy_free_busy_status = SHOW_AS[show_as]
+        item.reminder_is_set = reminder_minutes is not None
+        item.reminder_minutes_before_start = reminder_minutes or 0
         item.save(send_meeting_invitations="SendToNone")
         return item.id
+
+    def patch_event(self, item_id: str, changes: dict) -> None:
+        """Change only the given fields of an own appointment. Meetings are refused.
+
+        Keys: subject, description, location, categories, start + end (together).
+        """
+        self._call(self._patch_event, item_id, changes)
+
+    def _patch_event(self, item_id: str, changes: dict) -> None:
+        item = self._fetch_editable(item_id)
+        fields: list[str] = []
+        if "subject" in changes:
+            item.subject = changes["subject"]
+            fields.append("subject")
+        if "description" in changes:
+            item.body = changes["description"] or None
+            fields.append("body")
+        if "location" in changes:
+            item.location = changes["location"] or None
+            fields.append("location")
+        if "categories" in changes:
+            item.categories = list(changes["categories"]) or None
+            fields.append("categories")
+        if "start" in changes:
+            item.start = self._ews_datetime(changes["start"])
+            item.end = self._ews_datetime(changes["end"])
+            item.is_all_day = False
+            fields += ["start", "end", "is_all_day"]
+        if fields:
+            item.save(update_fields=fields, send_meeting_invitations="SendToNone")
 
     def update_event(
         self,

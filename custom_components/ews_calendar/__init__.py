@@ -5,14 +5,24 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
 from .api import EwsCalendarClient
-from .const import CONF_EMAIL, CONF_SERVER
+from .const import CONF_EMAIL, CONF_SERVER, DOMAIN
 from .coordinator import EwsCalendarCoordinator
+from .services import async_setup_services
 
 PLATFORMS = [Platform.CALENDAR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type EwsCalendarConfigEntry = ConfigEntry[EwsCalendarCoordinator]
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the services once, independent of config entries."""
+    async_setup_services(hass)
+    return True
 
 
 def create_client(hass: HomeAssistant, data: dict) -> EwsCalendarClient:

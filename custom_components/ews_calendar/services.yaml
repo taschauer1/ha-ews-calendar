@@ -1,0 +1,104 @@
+get_events:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: ews_calendar
+          domain: calendar
+    start_date_time:
+      required: true
+      selector:
+        datetime:
+    end_date_time:
+      required: true
+      selector:
+        datetime:
+    category:
+      example: Kantine
+      selector:
+        text:
+
+create_event:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: ews_calendar
+          domain: calendar
+    summary:
+      required: true
+      selector:
+        text:
+    start_date_time:
+      required: true
+      selector:
+        datetime:
+    end_date_time:
+      required: true
+      selector:
+        datetime:
+    description:
+      selector:
+        text:
+          multiline: true
+    location:
+      selector:
+        text:
+    categories:
+      example: Kantine
+      selector:
+        text:
+          multiple: true
+    show_as:
+      default: busy
+      selector:
+        select:
+          translation_key: show_as
+          options:
+            - busy
+            - free
+            - tentative
+            - oof
+            - working_elsewhere
+    reminder_minutes:
+      selector:
+        number:
+          min: 0
+          max: 40320
+          unit_of_measurement: min
+          mode: box
+
+update_event:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          integration: ews_calendar
+          domain: calendar
+    uid:
+      required: true
+      selector:
+        text:
+    summary:
+      selector:
+        text:
+    description:
+      selector:
+        text:
+          multiline: true
+    location:
+      selector:
+        text:
+    categories:
+      selector:
+        text:
+          multiple: true
+    start_date_time:
+      selector:
+        datetime:
+    end_date_time:
+      selector:
+        datetime:

@@ -20,7 +20,9 @@
       "reauth_confirm": {
         "title": "New password",
         "description": "Exchange rejected the password for {username}.",
-        "data": { "password": "Password" }
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -32,6 +34,121 @@
     "abort": {
       "already_configured": "This mailbox is already configured.",
       "reauth_successful": "Password updated."
+    }
+  },
+  "services": {
+    "get_events": {
+      "name": "Get events",
+      "description": "Events in a time range with uid and categories (series expanded).",
+      "fields": {
+        "entity_id": {
+          "name": "Calendar",
+          "description": "Exchange calendar of this integration."
+        },
+        "start_date_time": {
+          "name": "Start",
+          "description": "Beginning of the range."
+        },
+        "end_date_time": {
+          "name": "End",
+          "description": "End of the range."
+        },
+        "category": {
+          "name": "Category",
+          "description": "Only events with this category (case-insensitive)."
+        }
+      }
+    },
+    "create_event": {
+      "name": "Create event",
+      "description": "Creates an appointment without attendees, with categories, free/busy and reminder. Returns the uid.",
+      "fields": {
+        "entity_id": {
+          "name": "Calendar",
+          "description": "Exchange calendar of this integration."
+        },
+        "summary": {
+          "name": "Title",
+          "description": "Title of the appointment."
+        },
+        "start_date_time": {
+          "name": "Start",
+          "description": "Start (local time if without zone)."
+        },
+        "end_date_time": {
+          "name": "End",
+          "description": "End."
+        },
+        "description": {
+          "name": "Description",
+          "description": "Text of the appointment."
+        },
+        "location": {
+          "name": "Location",
+          "description": "Location."
+        },
+        "categories": {
+          "name": "Categories",
+          "description": "Outlook categories; the color comes from the mailbox category list."
+        },
+        "show_as": {
+          "name": "Show as",
+          "description": "Free/busy status."
+        },
+        "reminder_minutes": {
+          "name": "Reminder",
+          "description": "Minutes before start; without a value no reminder."
+        }
+      }
+    },
+    "update_event": {
+      "name": "Update event",
+      "description": "Changes only the given fields of an own appointment (found by uid). Meetings are refused.",
+      "fields": {
+        "entity_id": {
+          "name": "Calendar",
+          "description": "Exchange calendar of this integration."
+        },
+        "uid": {
+          "name": "UID",
+          "description": "uid from ews_calendar.get_events."
+        },
+        "summary": {
+          "name": "Title",
+          "description": "New title."
+        },
+        "description": {
+          "name": "Description",
+          "description": "New text."
+        },
+        "location": {
+          "name": "Location",
+          "description": "New location."
+        },
+        "categories": {
+          "name": "Categories",
+          "description": "Replaces all categories."
+        },
+        "start_date_time": {
+          "name": "Start",
+          "description": "New start (only together with end)."
+        },
+        "end_date_time": {
+          "name": "End",
+          "description": "New end."
+        }
+      }
+    }
+  },
+  "selector": {
+    "show_as": {
+      "options": {
+        "busy": "Busy",
+        "free": "Free",
+        "tentative": "Tentative",
+        "oof": "Out of office",
+        "working_elsewhere": "Working elsewhere"
+      }
     }
   }
 }

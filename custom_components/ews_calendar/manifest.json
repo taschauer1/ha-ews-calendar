@@ -10,5 +10,5 @@
   "issue_tracker": "https://github.com/taschauer1/ha-ews-calendar/issues",
   "loggers": ["exchangelib"],
   "requirements": ["exchangelib==5.6.0"],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

@@ -20,7 +20,9 @@
       "reauth_confirm": {
         "title": "Neues Passwort",
         "description": "Exchange hat das Passwort für {username} abgelehnt.",
-        "data": { "password": "Passwort" }
+        "data": {
+          "password": "Passwort"
+        }
       }
     },
     "error": {
@@ -32,6 +34,121 @@
     "abort": {
       "already_configured": "Dieses Postfach ist bereits eingerichtet.",
       "reauth_successful": "Passwort aktualisiert."
+    }
+  },
+  "services": {
+    "get_events": {
+      "name": "Termine abrufen",
+      "description": "Termine eines Zeitraums mit uid und Kategorien (Serien aufgelöst).",
+      "fields": {
+        "entity_id": {
+          "name": "Kalender",
+          "description": "Exchange-Kalender dieser Integration."
+        },
+        "start_date_time": {
+          "name": "Beginn",
+          "description": "Anfang des Zeitraums."
+        },
+        "end_date_time": {
+          "name": "Ende",
+          "description": "Ende des Zeitraums."
+        },
+        "category": {
+          "name": "Kategorie",
+          "description": "Nur Termine mit dieser Kategorie (Groß-/Kleinschreibung egal)."
+        }
+      }
+    },
+    "create_event": {
+      "name": "Termin anlegen",
+      "description": "Legt einen Termin ohne Teilnehmer an, mit Kategorien, frei/beschäftigt und Erinnerung. Gibt die uid zurück.",
+      "fields": {
+        "entity_id": {
+          "name": "Kalender",
+          "description": "Exchange-Kalender dieser Integration."
+        },
+        "summary": {
+          "name": "Titel",
+          "description": "Titel des Termins."
+        },
+        "start_date_time": {
+          "name": "Beginn",
+          "description": "Beginn (ohne Zeitzone: Ortszeit)."
+        },
+        "end_date_time": {
+          "name": "Ende",
+          "description": "Ende."
+        },
+        "description": {
+          "name": "Beschreibung",
+          "description": "Text des Termins."
+        },
+        "location": {
+          "name": "Ort",
+          "description": "Ort."
+        },
+        "categories": {
+          "name": "Kategorien",
+          "description": "Outlook-Kategorien; die Farbe kommt aus der Kategorienliste des Postfachs."
+        },
+        "show_as": {
+          "name": "Anzeigen als",
+          "description": "Frei/beschäftigt."
+        },
+        "reminder_minutes": {
+          "name": "Erinnerung",
+          "description": "Minuten vor Beginn; ohne Wert keine Erinnerung."
+        }
+      }
+    },
+    "update_event": {
+      "name": "Termin ändern",
+      "description": "Ändert nur die angegebenen Felder eines eigenen Termins (gefunden über die uid). Besprechungen werden abgelehnt.",
+      "fields": {
+        "entity_id": {
+          "name": "Kalender",
+          "description": "Exchange-Kalender dieser Integration."
+        },
+        "uid": {
+          "name": "UID",
+          "description": "uid aus ews_calendar.get_events."
+        },
+        "summary": {
+          "name": "Titel",
+          "description": "Neuer Titel."
+        },
+        "description": {
+          "name": "Beschreibung",
+          "description": "Neuer Text."
+        },
+        "location": {
+          "name": "Ort",
+          "description": "Neuer Ort."
+        },
+        "categories": {
+          "name": "Kategorien",
+          "description": "Ersetzt alle Kategorien."
+        },
+        "start_date_time": {
+          "name": "Beginn",
+          "description": "Neuer Beginn (nur zusammen mit Ende)."
+        },
+        "end_date_time": {
+          "name": "Ende",
+          "description": "Neues Ende."
+        }
+      }
+    }
+  },
+  "selector": {
+    "show_as": {
+      "options": {
+        "busy": "Beschäftigt",
+        "free": "Frei",
+        "tentative": "Mit Vorbehalt",
+        "oof": "Abwesend",
+        "working_elsewhere": "Woanders tätig"
+      }
     }
   }
 }

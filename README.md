@@ -16,6 +16,30 @@ Exchange Online is not supported (Microsoft is retiring EWS there; use a Graph-b
 - Re-authentication when the password changes. After a rejected login the integration stops polling
   until the new password is entered, so it cannot lock the account.
 
+## Services
+
+The core calendar services know neither Outlook categories nor free/busy and do not return uids, so
+automations cannot reliably find "their" events again. The integration adds:
+
+| Service | Purpose |
+|---|---|
+| `ews_calendar.get_events` | Events in a range (`start_date_time`, `end_date_time`), optionally only one `category`. Response `events`: `uid`, `summary`, `start`, `end`, `all_day`, `description`, `location`, `categories`. |
+| `ews_calendar.create_event` | Appointment without attendees with `categories`, `show_as` (busy, free, tentative, oof, working_elsewhere; default busy) and `reminder_minutes` (omitted = no reminder). Response: `uid`. |
+| `ews_calendar.update_event` | Changes only the given fields of an own appointment found by `uid` (`summary`, `description`, `location`, `categories`, `start_date_time` + `end_date_time`). The time stays unless given. Meetings are refused. |
+
+Category colors come from the mailbox's category list (create the category once in Outlook); a name
+that is not in the list is stored but shown without color.
+
+```yaml
+action: ews_calendar.get_events
+data:
+  entity_id: calendar.work
+  start_date_time: "{{ today_at() }}"
+  end_date_time: "{{ today_at() + timedelta(days=14) }}"
+  category: Canteen
+response_variable: work
+```
+
 ## Installation
 
 HACS: add this repository as a custom repository (type *Integration*), install, restart.
