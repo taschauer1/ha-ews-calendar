@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Exchange calendar (EWS)",
+        "description": "On-premises Exchange with NTLM login. Exchange Online is not supported.",
+        "data": {
+          "name": "Name",
+          "server": "Exchange server",
+          "email": "Mailbox (e-mail address)",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "name": "Becomes the entity name, e.g. calendar.work.",
+          "server": "Host name only, e.g. mail.example.org. The EWS URL https://<host>/EWS/Exchange.asmx is used.",
+          "username": "DOMAIN\\user or user@domain, as used for Outlook Web Access."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New password",
+        "description": "Exchange rejected the password for {username}.",
+        "data": { "password": "Password" }
+      }
+    },
+    "error": {
+      "invalid_auth": "Login rejected. Check username and password (too many attempts can lock the account).",
+      "invalid_mailbox": "Mailbox not found or no access to it.",
+      "cannot_connect": "Exchange server not reachable.",
+      "unknown": "Unexpected error, see log."
+    },
+    "abort": {
+      "already_configured": "This mailbox is already configured.",
+      "reauth_successful": "Password updated."
+    }
+  }
+}

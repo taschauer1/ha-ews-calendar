@@ -1,0 +1,41 @@
+# Exchange Calendar (EWS) for Home Assistant
+
+Custom integration that shows the default calendar of an **on-premises Exchange** mailbox
+(Exchange 2013-2019 / Subscription Edition) as a Home Assistant calendar entity, using
+Exchange Web Services with NTLM login ([exchangelib](https://github.com/ecederstrand/exchangelib)).
+
+Exchange Online is not supported (Microsoft is retiring EWS there; use a Graph-based integration).
+
+## Features
+
+- Calendar entity with current/next event (state refreshed every 5 minutes, 14 days ahead).
+- Calendar view and `calendar.get_events` with description and location; recurring series are expanded.
+- Create, change and delete **own appointments without attendees** (from the calendar UI or
+  `calendar.create_event`). Meetings with attendees are refused and must be changed in Outlook.
+  For recurring series, changes apply to the single occurrence; new recurring events are not supported.
+- Re-authentication when the password changes. After a rejected login the integration stops polling
+  until the new password is entered, so it cannot lock the account.
+
+## Installation
+
+HACS: add this repository as a custom repository (type *Integration*), install, restart.
+Manual: copy `custom_components/ews_calendar` to `/config/custom_components/` and restart.
+
+Then *Settings > Devices & services > Add integration > Exchange Calendar (EWS)*:
+
+| Field | Example |
+|---|---|
+| Name | `Work` (entity becomes `calendar.work`) |
+| Exchange server | `mail.example.org` (host of `https://<host>/EWS/Exchange.asmx`) |
+| Mailbox | `jane.doe@example.org` |
+| Username | `EXAMPLE\jdoe` or `jdoe@example.org` |
+| Password | stored in `/config/.storage` (plain text, like every HA integration) |
+
+## Troubleshooting
+
+```yaml
+logger:
+  logs:
+    custom_components.ews_calendar: debug
+    exchangelib: info
+```

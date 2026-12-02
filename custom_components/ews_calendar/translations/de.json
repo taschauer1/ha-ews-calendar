@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Exchange-Kalender (EWS)",
+        "description": "Exchange im eigenen Rechenzentrum mit NTLM-Anmeldung. Exchange Online wird nicht unterstützt.",
+        "data": {
+          "name": "Name",
+          "server": "Exchange-Server",
+          "email": "Postfach (E-Mail-Adresse)",
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "name": "Wird zum Namen der Entität, z. B. calendar.ork.",
+          "server": "Nur der Hostname, z. B. mail.example.org. Verwendet wird https://<host>/EWS/Exchange.asmx.",
+          "username": "DOMÄNE\\benutzer oder benutzer@domäne, wie bei Outlook im Web."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neues Passwort",
+        "description": "Exchange hat das Passwort für {username} abgelehnt.",
+        "data": { "password": "Passwort" }
+      }
+    },
+    "error": {
+      "invalid_auth": "Anmeldung abgelehnt. Benutzername und Passwort prüfen (zu viele Versuche können das Konto sperren).",
+      "invalid_mailbox": "Postfach nicht gefunden oder kein Zugriff.",
+      "cannot_connect": "Exchange-Server nicht erreichbar.",
+      "unknown": "Unerwarteter Fehler, siehe Protokoll."
+    },
+    "abort": {
+      "already_configured": "Dieses Postfach ist bereits eingerichtet.",
+      "reauth_successful": "Passwort aktualisiert."
+    }
+  }
+}

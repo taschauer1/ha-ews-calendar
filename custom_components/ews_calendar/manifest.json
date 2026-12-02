@@ -1,0 +1,14 @@
+{
+  "domain": "ews_calendar",
+  "name": "Exchange Calendar (EWS)",
+  "codeowners": ["@taschauer1"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/taschauer1/ha-ews-calendar",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/taschauer1/ha-ews-calendar/issues",
+  "loggers": ["exchangelib"],
+  "requirements": ["exchangelib==5.6.0"],
+  "version": "0.1.0"
+}
