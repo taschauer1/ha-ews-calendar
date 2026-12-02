@@ -51,7 +51,11 @@ _LIST_FIELDS = (
     "subject",
     "start",
     "end",
-    "is_all_day",
+    # Deliberately no "is_all_day" here: if exchangelib sees it, it converts all-day
+    # start/end to dates using the item's own time zone - which is often unknown
+    # ("Customized Time Zone", imported holidays) and then falls back to the
+    # process time zone (UTC in the HA container): 25.12. became 24.12.
+    # The all-day flag comes from a second, id-only query instead.
     "location",
     "type",
     "is_cancelled",
@@ -173,20 +177,32 @@ class EwsCalendarClient:
         self, start: dt.datetime, end: dt.datetime, with_body: bool
     ) -> list[EwsEvent]:
         account = self._get_account()
+        view_start, view_end = self._ews_datetime(start), self._ews_datetime(end)
         fields = _LIST_FIELDS + ("text_body",) if with_body else _LIST_FIELDS
-        query = account.calendar.view(
-            start=self._ews_datetime(start), end=self._ews_datetime(end)
-        ).only(*fields)
-        events = [self._convert(item, with_body) for item in query]
+        all_day_ids = {
+            item.id
+            for item in account.calendar.view(start=view_start, end=view_end).only(
+                "id", "is_all_day"
+            )
+            if item.is_all_day
+        }
+        query = account.calendar.view(start=view_start, end=view_end).only(*fields)
+        events = [
+            self._convert(item, item.id in all_day_ids, with_body) for item in query
+        ]
         return [event for event in events if event is not None]
 
-    def _convert(self, item: CalendarItem, with_body: bool) -> EwsEvent | None:
+    def _convert(
+        self, item: CalendarItem, all_day: bool, with_body: bool
+    ) -> EwsEvent | None:
         if item.is_cancelled:
             return None
         start, end = item.start, item.end
-        if item.is_all_day:
-            start = self._local_date(start)
-            end = self._local_date(end)
+        if all_day:
+            # Raw instants are midnight in the creator's zone; end is the next
+            # midnight (exclusive, as Home Assistant expects).
+            start = self._nearest_local_date(start)
+            end = self._nearest_local_date(end)
             if end <= start:
                 end = start + dt.timedelta(days=1)
         else:
@@ -200,15 +216,21 @@ class EwsCalendarClient:
             subject=item.subject or "(ohne Betreff)",
             start=start,
             end=end,
-            all_day=bool(item.is_all_day),
+            all_day=all_day,
             location=item.location or None,
             description=description,
             tentative=item.legacy_free_busy_status == "Tentative",
         )
 
-    def _local_date(self, value: dt.date | dt.datetime) -> dt.date:
+    def _nearest_local_date(self, value: dt.date | dt.datetime) -> dt.date:
+        """Local date of a (near-)midnight instant.
+
+        Adding 12 hours before taking the date also gives the intended day when
+        the event was created in another zone (midnight there = some hours off here).
+        """
         if isinstance(value, dt.datetime):
-            value = dt.datetime.fromtimestamp(value.timestamp(), tz=ZoneInfo(self._tz.key))
+            local = dt.datetime.fromtimestamp(value.timestamp(), tz=ZoneInfo(self._tz.key))
+            value = local + dt.timedelta(hours=12)
         return dt.date(value.year, value.month, value.day)
 
     # -- writing --------------------------------------------------------
