@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import datetime as dt
 import logging
 import threading
+import warnings
 from zoneinfo import ZoneInfo
 
 from exchangelib import (
@@ -35,6 +36,14 @@ _LOGGER = logging.getLogger(__name__)
 
 # exchangelib only has a global timeout (default 120 s).
 BaseProtocol.TIMEOUT = REQUEST_TIMEOUT
+
+# Events created in other clients often carry "Customized Time Zone". exchangelib
+# warns about it on every read; start/end are still correct (sent in UTC).
+warnings.filterwarnings(
+    "ignore",
+    message=r"Cannot convert value .* to type 'EWSTimeZone'",
+    category=UserWarning,
+)
 
 _LIST_FIELDS = (
     "id",
